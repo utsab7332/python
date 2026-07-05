@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>python-learner / progress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d1117;
+    --surface:#161b22;
+    --surface-hi:#1c2129;
+    --border:#30363d;
+    --text:#c9d1d9;
+    --text-dim:#8b949e;
+    --text-faint:#6e7681;
+    --blue:#58a6ff;
+    --green-0:#161b22;
+    --green-1:#0e4429;
+    --green-2:#006d32;
+    --green-3:#26a641;
+    --green-4:#39d353;
+    --red:#f85149;
+    --orange:#f0883e;
+    --purple:#a371f7;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',-apple-system,sans-serif;
+    font-size:14px;
+    line-height:1.5;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 16px 80px;}
+  a{color:var(--blue);text-decoration:none;}
+
+  /* header */
+  .profile-header{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    padding-bottom:20px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:20px;
+  }
+  .avatar{
+    width:56px;height:56px;
+    border-radius:50%;
+    background:var(--purple);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:20px;
+    color:#0d1117;
+    flex-shrink:0;
+  }
+  .who h1{font-size:20px;margin:0 0 2px;font-weight:600;}
+  .who p{margin:0;color:var(--text-dim);font-size:13px;}
+
+  /* stat pills row */
+  .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+  .pill{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:8px 14px;
+    display:flex;
+    align-items:baseline;
+    gap:6px;
+  }
+  .pill .n{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;}
+  .pill .l{color:var(--text-dim);font-size:12px;}
+  .pill.green .n{color:var(--green-4);}
+  .pill.blue .n{color:var(--blue);}
+  .pill.orange .n{color:var(--orange);}
+  .pill.purple .n{color:var(--purple);}
+
+  /* section box, github style */
+  .box{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:6px;
+    margin-bottom:20px;
+    overflow:hidden;
+  }
+  .box-header{
+    padding:12px 16px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .box-header h2{
+    font-size:14px;
+    margin:0;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .box-body{padding:16px;}
+
+  /* contribution graph */
+  .contrib-scroll{overflow-x:auto;}
+  .contrib-grid{
+    display:grid;
+    grid-auto-flow:column;
+    grid-template-rows:repeat(7,11px);
+    gap:3px;
+  }
+  .contrib-cell{
+    width:11px;height:11px;
+    border-radius:2px;
+    background:var(--green-0);
+    border:1px solid rgba(255,255,255,0.04);
+  }
+  .contrib-legend{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    font-size:11px;
+    color:var(--text-faint);
+    margin-top:10px;
+    justify-content:flex-end;
+  }
+  .contrib-legend .contrib-cell{width:10px;height:10px;}
+  .month-labels{
+    display:grid;
+    grid-auto-flow:column;
+    font-size:11px;
+    color:var(--text-faint);
+    margin-bottom:4px;
+  }
+
+  /* log session form */
+  .field-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+  .field-row > div{flex:1;min-width:120px;}
+  label.field-label{display:block;font-size:12px;color:var(--text-dim);margin:0 0 4px;}
+  input, textarea, button{font-family:'Inter',sans-serif;font-size:14px;}
+  input[type=date], input[type=number], textarea{
+    width:100%;
+    background:var(--bg);
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:7px 10px;
+  }
+  textarea{resize:vertical;min-height:38px;}
+  button{
+    background:var(--green-2);
+    color:#fff;
+    border:1px solid var(--green-3);
+    border-radius:6px;
+    padding:7px 14px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  button:hover{background:var(--green-3);}
+  button.ghost{
+    background:transparent;
+    border-color:var(--border);
+    color:var(--text-dim);
+    font-weight:400;
+    padding:4px 10px;
+    font-size:12px;
+  }
+  button.ghost:hover{color:var(--red);border-color:var(--red);}
+
+  /* commit list */
+  .commit{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:10px 16px;
+    border-bottom:1px solid var(--border);
+    font-size:13px;
+  }
+  .commit:last-child{border-bottom:none;}
+  .commit-dot{
+    width:8px;height:8px;
+    border-radius:50%;
+    background:var(--green-3);
+    margin-top:5px;
+    flex-shrink:0;
+  }
+  .commit-msg{flex:1;color:var(--text);}
+  .commit-meta{color:var(--text-faint);font-size:12px;margin-top:2px;}
+  .commit-hash{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--blue);
+    font-size:12px;
+    background:rgba(88,166,255,0.1);
+    padding:1px 6px;
+    border-radius:10px;
+  }
+  .commit-hours{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--green-4);
+    font-size:12px;
+    white-space:nowrap;
+  }
+  .empty-note{padding:16px;color:var(--text-faint);font-style:italic;font-size:13px;}
+
+  /* topic checklist, readme style */
+  .tier-block{margin-bottom:4px;}
+  .tier-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--text-faint);
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    padding:10px 16px 6px;
+    background:var(--surface-hi);
+    border-bottom:1px solid var(--border);
+    border-top:1px solid var(--border);
+  }
+  .tier-block:first-child .tier-title{border-top:none;}
+  .topic-row{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:10px 16px;
+    border-bottom:1px solid var(--border);
+    cursor:pointer;
+  }
+  .topic-row:hover{background:rgba(255,255,255,0.02);}
+  .topic-row:last-child{border-bottom:none;}
+  .topic-check{
+    width:16px;height:16px;
+    accent-color:var(--green-3);
+    margin-top:2px;
+    flex-shrink:0;
+  }
+  .topic-body{flex:1;}
+  .topic-name{font-weight:500;color:var(--text);font-size:14px;}
+  .topic-name.done{color:var(--text-faint);text-decoration:line-through;}
+  .topic-desc{color:var(--text-dim);font-size:12.5px;margin-top:2px;}
+  .topic-badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    padding:2px 7px;
+    border-radius:10px;
+    white-space:nowrap;
+    margin-top:2px;
+  }
+  .b1{background:rgba(57,211,83,0.12);color:var(--green-4);}
+  .b2{background:rgba(88,166,255,0.12);color:var(--blue);}
+  .b3{background:rgba(240,136,62,0.12);color:var(--orange);}
+  .b4{background:rgba(163,113,247,0.12);color:var(--purple);}
+  .current-tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    color:var(--bg);
+    background:var(--green-4);
+    padding:2px 7px;
+    border-radius:10px;
+    margin-left:6px;
+  }
+
+  /* exercises expand */
+  .exercises{
+    margin:10px 0 0;
+    padding:10px 12px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:6px;
+    display:none;
+  }
+  .exercises.open{display:block;}
+  .exercises li{
+    list-style:none;
+    display:flex;
+    gap:8px;
+    align-items:flex-start;
+    padding:5px 0;
+    font-size:13px;
+  }
+  .exercises input{width:14px;height:14px;margin-top:3px;accent-color:var(--green-3);flex-shrink:0;}
+  .exercises label.done{color:var(--text-faint);text-decoration:line-through;}
+
+  .footer-note{
+    text-align:center;
+    color:var(--text-faint);
+    font-size:12px;
+    margin-top:24px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="profile-header">
+    <div class="avatar mono">py</div>
+    <div class="who">
+      <h1>python-learner</h1>
+      <p>Learning Python, one commit at a time — <span id="level-text">Novice</span></p>
+    </div>
+  </div>
+
+  <div class="pill-row">
+    <div class="pill green"><span class="n" id="stat-hours">0</span><span class="l">hours logged</span></div>
+    <div class="pill orange"><span class="n" id="stat-streak">0</span><span class="l">day streak</span></div>
+    <div class="pill blue"><span class="n" id="stat-topics">0/0</span><span class="l">topics done</span></div>
+    <div class="pill purple"><span class="n" id="stat-sessions">0</span><span class="l">sessions</span></div>
+  </div>
+
+  <div class="box">
+    <div class="box-header">
+      <h2><span id="stat-year-hours">0</span> hours in the last year</h2>
+    </div>
+    <div class="box-body">
+      <div class="contrib-scroll">
+        <div class="month-labels" id="month-labels"></div>
+        <div class="contrib-grid" id="contrib-grid"></div>
+      </div>
+      <div class="contrib-legend">
+        Less
+        <span class="contrib-cell" style="background:var(--green-0)"></span>
+        <span class="contrib-cell" style="background:var(--green-1)"></span>
+        <span class="contrib-cell" style="background:var(--green-2)"></span>
+        <span class="contrib-cell" style="background:var(--green-3)"></span>
+        <span class="contrib-cell" style="background:var(--green-4)"></span>
+        More
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-header"><h2>log today's commit</h2></div>
+    <div class="box-body">
+      <div class="field-row">
+        <div>
+          <label class="field-label">Date</label>
+          <input type="date" id="in-date">
+        </div>
+        <div>
+          <label class="field-label">Hours</label>
+          <input type="number" id="in-hours" step="0.25" min="0" placeholder="1.5">
+        </div>
+      </div>
+      <label class="field-label">Commit message (what did you study?)</label>
+      <textarea id="in-note" placeholder="e.g. worked through list comprehensions exercises"></textarea>
+      <div style="margin-top:10px;"><button onclick="logSession()">Commit</button></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-header"><h2>commit history</h2></div>
+    <div id="history-list"></div>
+  </div>
+
+  <div class="box">
+    <div class="box-header">
+      <h2>python-roadmap / README.md</h2>
+      <span class="mono" style="font-size:11px;color:var(--text-faint);" id="roadmap-progress">0%</span>
+    </div>
+    <div id="roadmap"></div>
+  </div>
+
+  <div class="footer-note">
+    <p>Data is saved to your account and persists between visits. Click a topic to see its exercises.</p>
+    <button class="ghost" onclick="resetAll()">Reset all progress</button>
+  </div>
+
+</div>
+
+<script>
+const CURRICULUM = [
+  {tier:1, id:'basics', title:'Syntax, variables & I/O', blurb:'Variables, types, print/input, operators.',
+    exercises:[
+      'Ask for your name and age, then print a sentence using both.',
+      'Convert a temperature from Fahrenheit to Celsius given user input.',
+      'Swap the values of two variables without using a third variable.']},
+  {tier:1, id:'control-flow', title:'Conditionals & loops', blurb:'if/elif/else, for, while, break/continue.',
+    exercises:[
+      'Print all prime numbers between 1 and 100.',
+      'FizzBuzz from 1 to 100.',
+      'Print a right-triangle of stars, size given by user input.']},
+  {tier:1, id:'strings', title:'Strings', blurb:'Slicing, methods, formatting, f-strings.',
+    exercises:[
+      'Check whether a string is a palindrome, ignoring case and spaces.',
+      'Count vowels, consonants, digits, and spaces in a sentence.',
+      'Reverse each word in a sentence but keep the word order.']},
+  {tier:1, id:'lists-dicts', title:'Lists, tuples, sets & dicts', blurb:'Core data structures and when to use each.',
+    exercises:[
+      'Remove duplicates from a list while preserving order.',
+      'Count word frequency in a paragraph using a dict.',
+      'Merge two dicts, summing values for shared keys.']},
+  {tier:1, id:'numbers', title:'Numbers & math', blurb:'int/float, math module, rounding, formatting numbers.',
+    exercises:[
+      'Write a program that computes compound interest given rate, years, principal.',
+      'Round a list of prices to 2 decimal places and sum them.',
+      'Use the math module to compute the hypotenuse of a right triangle.']},
+  {tier:2, id:'functions', title:'Functions', blurb:'Parameters, return values, default args, scope.',
+    exercises:[
+      'Write is_prime(n) and use it to filter primes from a list.',
+      'Write a function returning (min, max, average) of a list as a tuple.',
+      'Write factorial recursively, then rewrite it iteratively.']},
+  {tier:2, id:'comprehensions', title:'Comprehensions & generators', blurb:'List/dict/set comprehensions, generator expressions.',
+    exercises:[
+      'Rewrite three earlier loop-based exercises as one-line comprehensions.',
+      'Build a dict comprehension mapping each word in a sentence to its length.',
+      'Write a generator that yields Fibonacci numbers up to n.']},
+  {tier:2, id:'error-handling', title:'Errors & exceptions', blurb:'try/except/finally, raising, custom exceptions.',
+    exercises:[
+      'Write a divide function that handles division-by-zero and bad input gracefully.',
+      'Build a calculator loop that keeps asking for input until the user types quit.',
+      'Create a custom InsufficientFundsError and raise it from a withdraw function.']},
+  {tier:2, id:'file-io', title:'Files & JSON', blurb:'Reading/writing files, the with statement, json module.',
+    exercises:[
+      'Count the lines, words, and characters in a text file.',
+      'Append a timestamped note to a file each time the script runs.',
+      'Save a list of dicts to a JSON file, then load it back.']},
+  {tier:2, id:'modules', title:'Modules, packages & pip', blurb:'Imports, __name__, virtual environments, installing packages.',
+    exercises:[
+      'Split a script into two files: one with functions, one that imports and uses them.',
+      'Create and activate a virtual environment, then pip install a package into it.',
+      'Write a script guarded by if __name__ == "__main__".']},
+  {tier:2, id:'unpacking', title:'Unpacking, *args & **kwargs', blurb:'Tuple/dict unpacking, variable-length arguments.',
+    exercises:[
+      'Write a function that accepts any number of numbers and returns their sum.',
+      'Write a function using **kwargs to build a formatted profile card from named fields.',
+      'Use unpacking to swap items or split a list into head and tail.']},
+  {tier:3, id:'oop-basics', title:'OOP basics', blurb:'Classes, __init__, methods, attributes.',
+    exercises:[
+      'Build a Rectangle class with area() and perimeter() methods.',
+      'Build a BankAccount class with deposit, withdraw, and a transaction history list.',
+      'Build a Deck class that can shuffle and deal from 52 Card objects.']},
+  {tier:3, id:'oop-advanced', title:'Inheritance & special methods', blurb:'Inheritance, super(), __str__/__repr__/__eq__, class vs instance attrs.',
+    exercises:[
+      'Create an Animal base class and Dog/Cat subclasses overriding a speak() method.',
+      'Add __str__ and __eq__ to a class representing a 2D point.',
+      'Use a class attribute to count how many instances of a class have been created.']},
+  {tier:3, id:'iterators', title:'Iterators & decorators', blurb:'__iter__/__next__, closures, writing your own decorators.',
+    exercises:[
+      'Write a custom iterable class that yields even numbers up to n.',
+      'Write a timing decorator that prints how long a function took to run.',
+      'Write a decorator that caches a function\'s results (a simple memoizer).']},
+  {tier:3, id:'stdlib', title:'Standard library tour', blurb:'collections, itertools, functools, datetime, os, pathlib.',
+    exercises:[
+      'Use collections.Counter to find the most common words in a text file.',
+      'Use itertools to generate all permutations of a short list.',
+      'Use pathlib to list every .py file in a directory tree.']},
+  {tier:3, id:'regex', title:'Regular expressions', blurb:'Pattern matching with the re module.',
+    exercises:[
+      'Extract all email addresses from a block of text.',
+      'Validate whether a string is a properly formatted phone number.',
+      'Replace all multiple spaces in a string with a single space.']},
+  {tier:3, id:'testing', title:'Testing', blurb:'assert, unittest/pytest basics, test-driven habits.',
+    exercises:[
+      'Write pytest tests for the is_prime function from an earlier exercise.',
+      'Write a test that checks a custom exception is raised for bad input.',
+      'Refactor a function to be easier to test, then write 3 tests for it.']},
+  {tier:3, id:'typing', title:'Type hints', blurb:'Function annotations, typing module, why hints help.',
+    exercises:[
+      'Add type hints to five functions from earlier exercises.',
+      'Use Optional and List from typing in a small function signature.',
+      'Run mypy on one of your scripts and fix any errors it reports.']},
+  {tier:4, id:'apis', title:'Working with APIs', blurb:'requests, JSON responses, basic web scraping.',
+    exercises:[
+      'Fetch data from a public API (e.g. weather or joke API) and print a formatted result.',
+      'Build a small CLI tool that looks up info for a user-given input via an API.',
+      'Scrape headlines from a news page using requests and BeautifulSoup.']},
+  {tier:4, id:'concurrency', title:'Concurrency basics', blurb:'threading vs multiprocessing vs asyncio, when to use which.',
+    exercises:[
+      'Download 5 web pages concurrently using threading and compare timing to sequential.',
+      'Write an asyncio script that runs two tasks concurrently with asyncio.sleep.',
+      'Explain in your own words when to choose threading vs multiprocessing vs asyncio.']},
+  {tier:4, id:'databases', title:'Databases (SQLite)', blurb:'sqlite3 module, basic SQL from Python.',
+    exercises:[
+      'Create a SQLite database with a table for tasks (id, title, done).',
+      'Write functions to add, list, and mark tasks complete in that database.',
+      'Add a query that returns tasks filtered by a keyword.']},
+  {tier:4, id:'packaging', title:'Packaging & tooling', blurb:'Project structure, requirements.txt/pyproject.toml, git basics.',
+    exercises:[
+      'Structure a small project properly with a src layout and a requirements.txt.',
+      'Initialize a git repo for one of your projects and make 3 meaningful commits.',
+      'Write a README explaining what a project does and how to run it.']},
+  {tier:4, id:'web-framework', title:'A web framework (Flask/FastAPI)', blurb:'Routes, request/response, building a small API.',
+    exercises:[
+      'Build a Flask or FastAPI app with GET/POST endpoints for a to-do list.',
+      'Add input validation so bad requests return a clear error message.',
+      'Connect the API to the SQLite database from the earlier topic.']},
+  {tier:4, id:'data-tools', title:'Data tools (numpy/pandas)', blurb:'Arrays, DataFrames, reading CSVs, basic analysis.',
+    exercises:[
+      'Load a CSV into a pandas DataFrame and compute summary statistics per column.',
+      'Filter and group a dataset to answer a specific question about it.',
+      'Use numpy to do a matrix multiplication you previously wrote by hand.']},
+  {tier:4, id:'capstone', title:'Capstone project', blurb:'Combine multiple topics into one real, complete program.',
+    exercises:[
+      'Design and build a project using at least a class, a file or database, and error handling.',
+      'Write tests for the core logic of your capstone project.',
+      'Write a README and push the finished project to a git repository.']},
+];
+
+const STORAGE_KEY = 'python-tracker-data';
+let data = {sessions:[], completedTopics:[], completedExercises:[]};
+let openTopic = null;
+
+function totalHours(){ return data.sessions.reduce((s,x)=>s+Number(x.hours||0),0); }
+
+function levelFor(hours){
+  if(hours < 5) return 'Novice';
+  if(hours < 20) return 'Apprentice';
+  if(hours < 50) return 'Practitioner';
+  if(hours < 100) return 'Builder';
+  return 'Great coder';
+}
+
+function dayKey(d){ return d.toISOString().slice(0,10); }
+
+function computeStreak(){
+  if(data.sessions.length===0) return 0;
+  const days = new Set(data.sessions.map(s=>s.date));
+  let streak=0;
+  let cursor=new Date();
+  cursor.setHours(0,0,0,0);
+  while(true){
+    const iso=dayKey(cursor);
+    if(days.has(iso)){ streak++; cursor.setDate(cursor.getDate()-1); }
+    else if(iso===dayKey(new Date())){ cursor.setDate(cursor.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+function exerciseKey(topicId, idx){ return topicId+':'+idx; }
+function nextTopic(){ return CURRICULUM.find(t=>!data.completedTopics.includes(t.id)); }
+
+function hoursColor(h){
+  if(!h) return 'var(--green-0)';
+  if(h < 0.5) return 'var(--green-1)';
+  if(h < 1.5) return 'var(--green-2)';
+  if(h < 3) return 'var(--green-3)';
+  return 'var(--green-4)';
+}
+
+function renderContribGraph(){
+  const byDay = {};
+  data.sessions.forEach(s=>{ byDay[s.date] = (byDay[s.date]||0) + Number(s.hours||0); });
+
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const totalDays = 371;
+  const start = new Date(today);
+  start.setDate(start.getDate() - (totalDays-1));
+  while(start.getDay() !== 0){ start.setDate(start.getDate()-1); }
+
+  const grid = document.getElementById('contrib-grid');
+  const monthLabels = document.getElementById('month-labels');
+  let cells = '';
+  let labels = '';
+  let lastMonth = -1;
+  let weekCount = 0;
+  const cursor = new Date(start);
+  let yearHours = 0;
+
+  while(cursor <= today){
+    if(cursor.getDay()===0){
+      const m = cursor.getMonth();
+      if(m !== lastMonth){
+        labels += '<span style="grid-column:span 4;">'+cursor.toLocaleString('en-US',{month:'short'})+'</span>';
+        lastMonth = m;
+      } else {
+        labels += '<span></span>';
+      }
+      weekCount++;
+    }
+    const iso = dayKey(cursor);
+    const h = byDay[iso] || 0;
+    if(cursor >= new Date(today.getFullYear(), today.getMonth()-11, today.getDate())) yearHours += h;
+    const title = iso + (h ? (': '+ (h%1===0?h:h.toFixed(2)) +'h') : ': no session');
+    cells += '<div class="contrib-cell" style="background:'+hoursColor(h)+'" title="'+title+'"></div>';
+    cursor.setDate(cursor.getDate()+1);
+  }
+  grid.innerHTML = cells;
+  monthLabels.innerHTML = labels;
+  monthLabels.style.gridTemplateColumns = 'repeat('+weekCount+', 14px)';
+  document.getElementById('stat-year-hours').textContent = yearHours%1===0 ? yearHours : yearHours.toFixed(1);
+}
+
+function render(){
+  const hours = totalHours();
+  document.getElementById('stat-hours').textContent = hours%1===0?hours:hours.toFixed(2);
+  document.getElementById('stat-streak').textContent = computeStreak();
+  document.getElementById('stat-topics').textContent = data.completedTopics.length+'/'+CURRICULUM.length;
+  document.getElementById('stat-sessions').textContent = data.sessions.length;
+  document.getElementById('level-text').textContent = levelFor(hours);
+  document.getElementById('roadmap-progress').textContent = Math.round(100*data.completedTopics.length/CURRICULUM.length)+'%';
+
+  renderContribGraph();
+  renderHistory();
+  renderRoadmap();
+}
+
+function renderHistory(){
+  const container = document.getElementById('history-list');
+  if(data.sessions.length===0){
+    container.innerHTML = '<p class="empty-note">No commits yet. Log your first session above.</p>';
+    return;
+  }
+  const sorted = [...data.sessions].sort((a,b)=> b.date.localeCompare(a.date) || b.id-a.id);
+  container.innerHTML = sorted.map(s=>{
+    const h = Number(s.hours);
+    const hash = 'a'+String(s.id).slice(-6);
+    return '<div class="commit">'+
+      '<div class="commit-dot"></div>'+
+      '<div class="commit-msg">'+
+        (s.note ? escapeHtml(s.note) : 'Practice session') +
+        '<div class="commit-meta"><span class="commit-hash">'+hash+'</span> &middot; '+s.date+'</div>'+
+      '</div>'+
+      '<div class="commit-hours">+'+(h%1===0?h:h.toFixed(2))+'h</div>'+
+      '<button class="ghost" onclick="deleteSession('+s.id+')">&times;</button>'+
+    '</div>';
+  }).join('');
+}
+
+function renderRoadmap(){
+  const container = document.getElementById('roadmap');
+  const tiers=[1,2,3,4];
+  const labels={1:'Foundations',2:'Core skills',3:'Intermediate',4:'Real-world & advanced'};
+  const upcoming = nextTopic();
+  let html='';
+  tiers.forEach(tier=>{
+    const topics = CURRICULUM.filter(t=>t.tier===tier);
+    html += '<div class="tier-block"><div class="tier-title">'+labels[tier]+'</div>';
+    topics.forEach(t=>{
+      const complete = data.completedTopics.includes(t.id);
+      const isCurrent = upcoming && upcoming.id===t.id;
+      const exOpen = openTopic===t.id;
+      const exHtml = t.exercises.map((ex,i)=>{
+        const key = exerciseKey(t.id,i);
+        const done = data.completedExercises.includes(key);
+        return '<li><input type="checkbox" id="ex-'+key+'" '+(done?'checked':'')+' onclick="event.stopPropagation(); toggleExercise(\''+t.id+'\','+i+')">'+
+          '<label for="ex-'+key+'" class="'+(done?'done':'')+'" onclick="event.stopPropagation()">'+ex+'</label></li>';
+      }).join('');
+      html += '<div class="topic-row" onclick="toggleOpen(\''+t.id+'\')">'+
+        '<input type="checkbox" class="topic-check" '+(complete?'checked':'')+' onclick="event.stopPropagation(); toggleTopic(\''+t.id+'\')">'+
+        '<div class="topic-body">'+
+          '<span class="topic-name '+(complete?'done':'')+'">'+t.title+'</span>'+
+          (isCurrent && !complete ? '<span class="current-tag">up next</span>' : '')+
+          '<div class="topic-desc">'+t.blurb+'</div>'+
+          '<ul class="exercises'+(exOpen?' open':'')+'" id="exlist-'+t.id+'">'+exHtml+'</ul>'+
+        '</div>'+
+        '<span class="topic-badge b'+tier+'">tier '+tier+'</span>'+
+      '</div>';
+    });
+    html += '</div>';
+  });
+  container.innerHTML = html;
+}
+
+function toggleOpen(topicId){
+  openTopic = openTopic===topicId ? null : topicId;
+  renderRoadmap();
+}
+
+function toggleExercise(topicId, idx){
+  const key = exerciseKey(topicId, idx);
+  const i = data.completedExercises.indexOf(key);
+  if(i===-1) data.completedExercises.push(key); else data.completedExercises.splice(i,1);
+  save();
+  renderRoadmap();
+  document.getElementById('stat-topics').textContent = data.completedTopics.length+'/'+CURRICULUM.length;
+}
+
+function toggleTopic(topicId){
+  const i = data.completedTopics.indexOf(topicId);
+  if(i===-1) data.completedTopics.push(topicId); else data.completedTopics.splice(i,1);
+  save();
+  render();
+  openTopic = topicId;
+  renderRoadmap();
+}
+
+function escapeHtml(str){
+  const d=document.createElement('div');
+  d.textContent=str;
+  return d.innerHTML;
+}
+
+function deleteSession(id){
+  data.sessions = data.sessions.filter(s=>s.id!==id);
+  save();
+  render();
+}
+
+async function logSession(){
+  const dateEl=document.getElementById('in-date');
+  const hoursEl=document.getElementById('in-hours');
+  const noteEl=document.getElementById('in-note');
+  const date=dateEl.value || dayKey(new Date());
+  const hours=parseFloat(hoursEl.value);
+  if(!hours || hours<=0){ hoursEl.style.borderColor='var(--red)'; return; }
+  hoursEl.style.borderColor='';
+  data.sessions.push({id:Date.now(), date, hours, note:noteEl.value.trim()});
+  hoursEl.value='';
+  noteEl.value='';
+  await save();
+  render();
+}
+
+async function save(){
+  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(data), false); }
+  catch(e){ console.error('Save failed', e); }
+}
+
+async function load(){
+  try{
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if(result && result.value){
+      const parsed = JSON.parse(result.value);
+      data = Object.assign({sessions:[], completedTopics:[], completedExercises:[]}, parsed);
+    }
+  } catch(e){ console.log('No existing data, starting fresh.'); }
+}
+
+async function resetAll(){
+  if(!confirm('This clears all logged sessions and progress. Continue?')) return;
+  data = {sessions:[], completedTopics:[], completedExercises:[]};
+  await save();
+  render();
+}
+
+document.getElementById('in-date').valueAsDate = new Date();
+
+(async function init(){
+  await load();
+  render();
+})();
+</script>
+</body>
+</html>
