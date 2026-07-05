@@ -363,7 +363,7 @@
   </div>
 
   <div class="footer-note">
-    <p>Data is saved to your account and persists between visits. Click a topic to see its exercises.</p>
+    <p>Data is saved in this browser and persists between visits (it won't follow you to another device or browser). Click a topic to see its exercises.</p>
     <button class="ghost" onclick="resetAll()">Reset all progress</button>
   </div>
 
@@ -706,15 +706,15 @@ async function logSession(){
 }
 
 async function save(){
-  try{ await window.storage.set(STORAGE_KEY, JSON.stringify(data), false); }
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
   catch(e){ console.error('Save failed', e); }
 }
 
 async function load(){
   try{
-    const result = await window.storage.get(STORAGE_KEY, false);
-    if(result && result.value){
-      const parsed = JSON.parse(result.value);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
       data = Object.assign({sessions:[], completedTopics:[], completedExercises:[]}, parsed);
     }
   } catch(e){ console.log('No existing data, starting fresh.'); }
